@@ -11,6 +11,14 @@
         <button class="opacity-toggle-btn" @click="toggleOpacity" :title="isFullOpacity ? '恢复透明度' : '完全不透明'">
           ☀️
         </button>
+        <button
+          class="action-btn pin-action-btn"
+          :class="{ active: isAlwaysOnTop }"
+          @click="handleToggleAlwaysOnTop"
+          :title="isAlwaysOnTop ? '取消窗口置顶' : '窗口总在最前'"
+        >
+          {{ isAlwaysOnTop ? '已置顶' : '置顶' }}
+        </button>
         <button class="action-btn" @click="toggleChapterNav">目录</button>
         <button class="action-btn" @click="toggleSettings">设置</button>
         <div class="window-controls">
@@ -81,6 +89,7 @@ import ChapterNav from '../components/ChapterNav.vue';
 import SettingsPanel from '../components/SettingsPanel.vue';
 import { storage } from '../utils/storage.js';
 import { readFileFromPath } from '../utils/fileParser.js';
+import { toggleAlwaysOnTop } from '../utils/windowManager.js';
 
 const props = defineProps({
   bookId: {
@@ -133,6 +142,8 @@ const textStyle = computed(() => {
     color: `rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, ${textOpacity})`,
   };
 });
+
+const isAlwaysOnTop = computed(() => settings.value.alwaysOnTop);
 
 function hexToRgb(hex) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -419,6 +430,15 @@ function toggleSettings() {
   showSettings.value = !showSettings.value;
 }
 
+async function handleToggleAlwaysOnTop() {
+  try {
+    await toggleAlwaysOnTop();
+  } catch (error) {
+    console.error('切换窗口置顶失败:', error);
+    alert('切换窗口置顶失败: ' + error.message);
+  }
+}
+
 function toggleOpacity() {
   if (isFullOpacity.value) {
     // 恢复之前的透明度
@@ -606,6 +626,14 @@ function hexToRgba(hex, alpha) {
 
 .action-btn:hover {
   background: #45a049;
+}
+
+.pin-action-btn.active {
+  background: #FF7043;
+}
+
+.pin-action-btn.active:hover {
+  background: #F4511E;
 }
 
 .opacity-toggle-btn {

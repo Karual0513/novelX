@@ -1,13 +1,16 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { getCurrentWindow, PhysicalPosition, PhysicalSize } from '@tauri-apps/api/window';
 import BookShelf from './views/BookShelf.vue';
 import Reader from './views/Reader.vue';
 import { storage } from './utils/storage.js';
+import { applyAlwaysOnTopSetting, toggleAlwaysOnTop } from './utils/windowManager.js';
 
 const currentView = ref('bookshelf');
 const currentBookId = ref(null);
 const settings = ref(storage.getSettings());
+const keyBindings = ref(storage.getKeyBindings());
+const keyBindingsPanelOpen = ref(false);
 
 // 全局背景样式
 const globalStyle = computed(() => {
@@ -169,25 +172,54 @@ async function setupWindowListeners() {
   }
 }
 
+function handleSettingsChange() {
+  settings.value = storage.getSettings();
+}
+
+function handleGlobalStyleUpdate() {
+  settings.value = storage.getSettings();
+}
+
+function handleKeyBindingsChange() {
+  keyBindings.value = storage.getKeyBindings();
+}
+
+function handleKeyBindingsPanelState(event) {
+  keyBindingsPanelOpen.value = event.detail.isOpen;
+}
+
 // 监听快捷键
-function handleGlobalKeyPress(event) {
+async function handleGlobalKeyPress(event) {
+  if (keyBindingsPanelOpen.value) {
+    return;
+  }
+
+  if (event.target?.tagName === 'INPUT' || event.target?.tagName === 'TEXTAREA') {
+    return;
+  }
+
   // Ctrl+Shift+R: 重置窗口位置
   if (event.ctrlKey && event.shiftKey && event.key === 'R') {
     event.preventDefault();
     resetWindowPosition();
+    return;
+  }
+
+  if (keyBindings.value.toggleAlwaysOnTop && event.key === keyBindings.value.toggleAlwaysOnTop) {
+    event.preventDefault();
+    try {
+      await toggleAlwaysOnTop();
+    } catch (error) {
+      console.error('切换窗口置顶失败:', error);
+    }
   }
 }
 
 onMounted(() => {
-  // 监听设置变化
-  window.addEventListener('settingsChanged', () => {
-    settings.value = storage.getSettings();
-  });
-
-  // 监听全局样式更新（由 toggleOpacity 触发）
-  window.addEventListener('globalStyleUpdate', () => {
-    settings.value = storage.getSettings();
-  });
+  window.addEventListener('settingsChanged', handleSettingsChange);
+  window.addEventListener('globalStyleUpdate', handleGlobalStyleUpdate);
+  window.addEventListener('keyBindingsChanged', handleKeyBindingsChange);
+  window.addEventListener('keyBindingsPanelState', handleKeyBindingsPanelState);
 
   // 监听全局快捷键
   window.addEventListener('keydown', handleGlobalKeyPress);
@@ -196,11 +228,33 @@ onMounted(() => {
   setTimeout(async () => {
     try {
       await restoreWindowState();
+      await applyAlwaysOnTopSetting();
       await setupWindowListeners();
     } catch (error) {
       console.error('窗口状态管理初始化失败:', error);
     }
   }, 100);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('settingsChanged', handleSettingsChange);
+  window.removeEventListener('globalStyleUpdate', handleGlobalStyleUpdate);
+  window.removeEventListener('keyBindingsChanged', handleKeyBindingsChange);
+  window.removeEventListener('keyBindingsPanelState', handleKeyBindingsPanelState);
+  window.removeEventListener('keydown', handleGlobalKeyPress);
+
+  if (saveWindowStateTimer) {
+    clearTimeout(saveWindowStateTimer);
+  }
+  if (unlistenMove) {
+    unlistenMove();
+  }
+  if (unlistenResize) {
+    unlistenResize();
+  }
+  if (unlistenCloseRequested) {
+    unlistenCloseRequested();
+  }
 });
 
 function openReader(bookId) {

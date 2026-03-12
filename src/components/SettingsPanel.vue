@@ -158,6 +158,21 @@
         />
       </div>
 
+      <!-- 窗口置顶 -->
+      <div class="setting-group">
+        <label class="setting-label">窗口置顶</label>
+        <p class="setting-hint">开启后窗口将保持总在最前，也可通过快捷键快速切换</p>
+        <label class="toggle-row">
+          <input
+            v-model="settings.alwaysOnTop"
+            type="checkbox"
+            class="toggle-checkbox"
+            @change="updateAlwaysOnTop"
+          />
+          <span class="toggle-text">{{ settings.alwaysOnTop ? '已开启' : '已关闭' }}</span>
+        </label>
+      </div>
+
       <!-- 窗口标题 -->
       <div class="setting-group">
         <label class="setting-label">窗口标题</label>
@@ -204,10 +219,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { storage } from '../utils/storage.js';
 import { DEFAULT_FONTS, DEFAULT_BG_COLORS, DEFAULT_TEXT_COLORS, DEFAULT_SETTINGS } from '../utils/constants.js';
 import KeyBindingsPanel from './KeyBindingsPanel.vue';
+import { setAlwaysOnTop } from '../utils/windowManager.js';
 
 defineProps({
   isOpen: {
@@ -230,6 +246,11 @@ const showKeyBindings = ref(false);
 
 onMounted(() => {
   loadSettings();
+  window.addEventListener('settingsChanged', loadSettings);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('settingsChanged', loadSettings);
 });
 
 function loadSettings() {
@@ -250,6 +271,17 @@ function selectColor(color) {
 function selectTextColor(color) {
   settings.value.textColor = color;
   updateSettings();
+}
+
+async function updateAlwaysOnTop() {
+  try {
+    await setAlwaysOnTop(settings.value.alwaysOnTop);
+    loadSettings();
+  } catch (error) {
+    console.error('更新窗口置顶状态失败:', error);
+    settings.value.alwaysOnTop = !settings.value.alwaysOnTop;
+    alert('更新窗口置顶状态失败: ' + error.message);
+  }
 }
 
 function updateWindowTitle() {
@@ -416,6 +448,24 @@ async function clearCache() {
   font-size: 12px;
   color: #999;
   margin: -8px 0 8px 0;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.toggle-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.toggle-text {
+  font-size: 14px;
+  color: #333;
 }
 
 .setting-value {

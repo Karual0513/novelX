@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   textOpacity: 100, // 文字透明度
   booksPath: './books', // 默认小说存储路径
   windowTitle: '摸鱼神器', // 窗口标题
+  alwaysOnTop: false, // 窗口是否置顶
 };
 
 // 默认快捷键配置
@@ -64,6 +65,7 @@ export const DEFAULT_KEYBINDINGS = {
   nextChapter: 'ArrowRight',
   bossKey: 'Escape',
   toggleOpacity: '',
+  toggleAlwaysOnTop: 'F10',
   pageUp: 'PageUp',
   pageDown: 'PageDown'
 };
@@ -82,6 +84,7 @@ export const KEY_DISPLAY_NAMES = {
   'Delete': 'Delete',
   'Home': 'Home',
   'End': 'End',
+  'F10': 'F10',
   'PageUp': 'Page Up',
   'PageDown': 'Page Down',
   '': '未绑定'

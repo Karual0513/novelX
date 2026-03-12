@@ -8,6 +8,14 @@
         <button class="opacity-toggle-btn" @click="toggleOpacity" :title="isFullOpacity ? '恢复透明度' : '完全不透明'">
           ☀️
         </button>
+        <button
+          class="pin-toggle-btn"
+          :class="{ active: isAlwaysOnTop }"
+          @click="handleToggleAlwaysOnTop"
+          :title="isAlwaysOnTop ? '取消窗口置顶' : '窗口总在最前'"
+        >
+          {{ isAlwaysOnTop ? '已置顶' : '置顶' }}
+        </button>
         <button class="import-btn" @click="importBook">
           + 导入小说
         </button>
@@ -49,13 +57,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import BookCard from '../components/BookCard.vue';
 import SettingsPanel from '../components/SettingsPanel.vue';
 import { storage } from '../utils/storage.js';
 import { openFileDialog } from '../utils/fileParser.js';
 import { detectChapters } from '../utils/chapterDetector.js';
+import { toggleAlwaysOnTop } from '../utils/windowManager.js';
 
 const emit = defineEmits(['openReader']);
 
@@ -64,6 +73,8 @@ const loading = ref(false);
 const showSettings = ref(false);
 const isFullOpacity = ref(false);
 const previousOpacity = ref(null);
+const settings = ref(storage.getSettings());
+const isAlwaysOnTop = computed(() => settings.value.alwaysOnTop);
 
 onMounted(() => {
   loadBooks();
@@ -71,12 +82,18 @@ onMounted(() => {
   updateWindowTitle();
   window.addEventListener('booksCleared', loadBooks);
   window.addEventListener('windowTitleChanged', handleWindowTitleChange);
+  window.addEventListener('settingsChanged', handleSettingsChange);
 });
 
 onUnmounted(() => {
   window.removeEventListener('booksCleared', loadBooks);
   window.removeEventListener('windowTitleChanged', handleWindowTitleChange);
+  window.removeEventListener('settingsChanged', handleSettingsChange);
 });
+
+function handleSettingsChange() {
+  settings.value = storage.getSettings();
+}
 
 function loadOpacityState() {
   const state = storage.getOpacityState();
@@ -184,6 +201,15 @@ async function deleteBook(bookId) {
 
 function toggleSettings() {
   showSettings.value = !showSettings.value;
+}
+
+async function handleToggleAlwaysOnTop() {
+  try {
+    await toggleAlwaysOnTop();
+  } catch (error) {
+    console.error('切换窗口置顶失败:', error);
+    alert('切换窗口置顶失败: ' + error.message);
+  }
 }
 
 function toggleOpacity() {
@@ -303,6 +329,29 @@ async function closeWindow() {
 
 .opacity-toggle-btn:active {
   transform: scale(0.95);
+}
+
+.pin-toggle-btn {
+  padding: 12px 20px;
+  background: #607D8B;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.pin-toggle-btn:hover {
+  background: #546E7A;
+}
+
+.pin-toggle-btn.active {
+  background: #FF7043;
+}
+
+.pin-toggle-btn.active:hover {
+  background: #F4511E;
 }
 
 .import-btn {

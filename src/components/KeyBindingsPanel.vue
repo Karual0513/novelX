@@ -79,6 +79,18 @@
           </div>
         </div>
 
+        <div class="keybinding-item">
+          <div class="keybinding-info">
+            <h3>切换置顶</h3>
+            <p class="keybinding-desc">快速切换窗口总在最前状态</p>
+          </div>
+          <div class="keybinding-key" @click="startRecording('toggleAlwaysOnTop')">
+            <kbd :class="{ recording: recordingKey === 'toggleAlwaysOnTop' }">
+              {{ recordingKey === 'toggleAlwaysOnTop' ? '按下任意键...' : getKeyDisplayName(keyBindings.toggleAlwaysOnTop) }}
+            </kbd>
+          </div>
+        </div>
+
         <div class="keybinding-actions">
           <button class="reset-keybindings-btn" @click="resetKeyBindings">
             恢复默认快捷键
@@ -86,7 +98,7 @@
         </div>
 
         <div class="keybinding-hint">
-          <p>💡 提示：点击快捷键可以修改，快捷键在阅读页面中生效</p>
+          <p>💡 提示：点击快捷键可以修改，置顶快捷键全局生效，其余阅读快捷键在阅读页面中生效</p>
         </div>
       </div>
     </div>
